@@ -1003,6 +1003,100 @@ pre {
 </section>
 
 
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <h3>Record a Screening</h3>
+      <p>Enter a discovered AMC screening into your research records.</p>
+    </div>
+    <span class="section-number">RECORD</span>
+  </div>
+
+  <div class="form-grid">
+
+    <div class="form-group">
+      <label for="screening-movie">Movie</label>
+      <select id="screening-movie"></select>
+    </div>
+
+    <div class="form-group">
+      <label for="screening-theater">Theater</label>
+      <select id="screening-theater"></select>
+    </div>
+
+    <div class="form-group">
+      <label for="screening-date">Screening Date</label>
+      <select id="screening-date"></select>
+    </div>
+
+    <div class="form-group">
+      <label for="screening-time">Showtime</label>
+      <input id="screening-time" type="time">
+    </div>
+
+    <div class="form-group">
+      <label for="screening-runtime">Runtime (minutes)</label>
+      <input id="screening-runtime" type="number"
+        min="1" placeholder="Example: 155">
+    </div>
+
+    <div class="form-group">
+      <label for="screening-format">Format</label>
+      <select id="screening-format">
+        <option value="Dolby Cinema">Dolby Cinema</option>
+        <option value="IMAX with Laser">IMAX with Laser</option>
+        <option value="IMAX">IMAX</option>
+        <option value="AMC PRIME">AMC PRIME</option>
+        <option value="3D">3D</option>
+        <option value="Standard Digital">Standard Digital</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="screening-auditorium">Auditorium</label>
+      <input id="screening-auditorium" type="text"
+        placeholder="Example: Auditorium 5">
+    </div>
+
+    <div class="form-group">
+      <label for="screening-verification">Verification</label>
+      <select id="screening-verification">
+        <option value="Verified on AMC">Verified on AMC</option>
+        <option value="Unverified">Unverified</option>
+        <option value="Tentative">Tentative</option>
+      </select>
+    </div>
+
+  </div>
+
+  <div class="form-group">
+    <label for="screening-source">AMC Showtime URL</label>
+    <input id="screening-source" type="url"
+      placeholder="Paste the AMC showtime URL">
+  </div>
+
+  <div class="form-group">
+    <label for="screening-seating-link">Seating Chart / Ticket URL</label>
+    <input id="screening-seating-link" type="url"
+      placeholder="Paste seating chart or ticket link">
+  </div>
+
+  <div class="form-group">
+    <label class="checkbox-label">
+      <input id="screening-open-caption" type="checkbox">
+      Open Caption screening
+    </label>
+  </div>
+
+  <div class="action-row">
+    <button id="add-screening" type="button"
+      class="primary-button large-button">
+      + Save Screening
+    </button>
+  </div>
+</section>
+
       <section class="panel">
         <h3>Discovered Screenings</h3>
         <div id="screening-inventory"></div>
@@ -1133,80 +1227,85 @@ pre {
   let movieSearchTimer = null;
   let movieSearchController = null;
 
-  async function updateMovieSuggestions() {
-    const input = $("movie-input");
-    const datalist = $("movie-suggestions");
-    const query = input.value.trim();
+ 
+async function updateMovieSuggestions() {
+  const input = $("movie-input");
+  const datalist = $("movie-suggestions");
+  const query = input.value.trim();
 
-    clearTimeout(movieSearchTimer);
+  clearTimeout(movieSearchTimer);
 
-    if (movieSearchController) {
-      movieSearchController.abort();
-    }
-
-    datalist.replaceChildren();
-
-    if (query.length < 2) return;
-
-    movieSearchTimer = setTimeout(async () => {
-      const controller = new AbortController();
-      movieSearchController = controller;
-
-      try {
-        const url = new URL(
-          "https://www.wikidata.org/w/api.php"
-        );
-
-        url.search = new URLSearchParams({
-          action: "wbsearchentities",
-          search: query,
-          language: "en",
-          uselang: "en",
-          type: "item",
-          limit: "20",
-          format: "json",
-          origin: "*"
-        });
-
-        const response = await fetch(url, {
-          signal: controller.signal
-        });
-
-        if (!response.ok) {
-          throw new Error("Movie search unavailable");
-        }
-
-        const data = await response.json();
-
-        if (input.value.trim() !== query) return;
-
-        const results = (data.search || []).filter(item => {
-          const description = (
-            item.description || ""
-          ).toLowerCase();
-
-          return (
-            description.includes("film") ||
-            description.includes("movie") ||
-            description.includes("motion picture")
-          );
-        });
-
-        datalist.replaceChildren();
-
-        results.forEach(item => {
-          const option = document.createElement("option");
-          option.value = item.label;
-          datalist.appendChild(option);
-        });
-
-      } catch (error) {
-        if (error.name !== "AbortError") {
-          console.error("Movie autocomplete error:", error);
-        }
-      }
-    }, 300);
+  if (movieSearchController) {
+    movieSearchController.abort();
   }
+
+  datalist.replaceChildren();
+
+  if (query.length < 2) return;
+
+  movieSearchTimer = setTimeout(async () => {
+    const controller = new AbortController();
+    movieSearchController = controller;
+
+    try {
+      const url = new URL(
+        "https://www.wikidata.org/w/api.php"
+      );
+
+      url.search = new URLSearchParams({
+        action: "wbsearchentities",
+        search: query,
+        language: "en",
+        uselang: "en",
+        type: "item",
+        limit: "30",
+        format: "json",
+        origin: "*"
+      });
+
+      const response = await fetch(url, {
+        signal: controller.signal
+      });
+
+      if (!response.ok) {
+        throw new Error("Movie search unavailable");
+      }
+
+      const data = await response.json();
+
+      if (
+        input.value.trim() !== query ||
+        controller.signal.aborted
+      ) return;
+
+      const results = (data.search || []).filter(item => {
+        const description = (
+          item.description || ""
+        ).toLowerCase();
+
+        return (
+          description.includes("film") ||
+          description.includes("movie") ||
+          description.includes("motion picture")
+        );
+      });
+
+      datalist.replaceChildren();
+
+      results.forEach(item => {
+        const option = document.createElement("option");
+        option.value = item.label;
+        datalist.appendChild(option);
+      });
+
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        console.error("Movie autocomplete error:", error);
+      }
+    }
+  }, 300);
+}
+
 
   $("movie-input").addEventListener(
     "input",
@@ -1562,7 +1661,8 @@ function updateResearchSelectors() {
     }
   }
 
-
+} // END updateResearchSelectors()
+  
   /* =========================================
      TAB NAVIGATION
   ========================================= */
