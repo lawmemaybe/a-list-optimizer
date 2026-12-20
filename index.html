@@ -1493,25 +1493,31 @@ pre {
     });
   }
 
-  function updateResearchSelectors() {
-    const movieSelect = $("screening-movie");
-    const theaterSelect = $("screening-theater");
-    const dateSelect = $("screening-date");
+ 
+function updateResearchSelectors() {
+  const movieSelect = $("screening-movie");
+  const theaterSelect = $("screening-theater");
+  const dateSelect = $("screening-date");
 
+  if (movieSelect) {
     populateSelect(
       movieSelect,
       movies,
       movie => movie.title,
       movie => movie.id
     );
+  }
 
+  if (theaterSelect) {
     populateSelect(
       theaterSelect,
       getSelectedTheaters(),
       theater => theater,
       theater => theater
     );
+  }
 
+  if (dateSelect) {
     populateSelect(
       dateSelect,
       dates,
@@ -1519,6 +1525,30 @@ pre {
       date => date.date
     );
   }
+
+  // Populate the new automatic import selectors
+  const importTheater = $("import-theater");
+  const importDate = $("import-date");
+
+  if (importTheater) {
+    populateSelect(
+      importTheater,
+      getSelectedTheaters(),
+      theater => theater,
+      theater => theater
+    );
+  }
+
+  if (importDate) {
+    populateSelect(
+      importDate,
+      dates,
+      date => formatDate(date.date),
+      date => date.date
+    );
+  }
+}
+
 
 
   /* =========================================
