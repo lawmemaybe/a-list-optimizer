@@ -831,7 +831,11 @@ pre {
           <label for="movie-input">Movie title</label>
           <div class="input-with-button">
             <input id="movie-input" type="text"
-              placeholder="Enter movie title...">
+  list="movie-suggestions"
+  placeholder="Start typing a movie title..."
+  autocomplete="off">
+
+<datalist id="movie-suggestions"></datalist>
             <button id="add-movie" class="primary-button">+ Add Movie</button>
           </div>
         </div>
@@ -1146,6 +1150,95 @@ pre {
   function normalizeTitle(title) {
     return title.trim().toLowerCase().replace(/\s+/g, " ");
   }
+
+  
+  /* =========================================
+     LIVE MOVIE AUTOCOMPLETE
+  ========================================= */
+
+  let movieSearchTimer = null;
+  let movieSearchController = null;
+
+  async function updateMovieSuggestions() {
+    const input = $("movie-input");
+    const datalist = $("movie-suggestions");
+    const query = input.value.trim();
+
+    clearTimeout(movieSearchTimer);
+
+    if (movieSearchController) {
+      movieSearchController.abort();
+    }
+
+    datalist.replaceChildren();
+
+    if (query.length < 2) return;
+
+    movieSearchTimer = setTimeout(async () => {
+      const controller = new AbortController();
+      movieSearchController = controller;
+
+      try {
+        const url = new URL(
+          "https://www.wikidata.org/w/api.php"
+        );
+
+        url.search = new URLSearchParams({
+          action: "wbsearchentities",
+          search: query,
+          language: "en",
+          uselang: "en",
+          type: "item",
+          limit: "20",
+          format: "json",
+          origin: "*"
+        });
+
+        const response = await fetch(url, {
+          signal: controller.signal
+        });
+
+        if (!response.ok) {
+          throw new Error("Movie search unavailable");
+        }
+
+        const data = await response.json();
+
+        if (input.value.trim() !== query) return;
+
+        const results = (data.search || []).filter(item => {
+          const description = (
+            item.description || ""
+          ).toLowerCase();
+
+          return (
+            description.includes("film") ||
+            description.includes("movie") ||
+            description.includes("motion picture")
+          );
+        });
+
+        datalist.replaceChildren();
+
+        results.forEach(item => {
+          const option = document.createElement("option");
+          option.value = item.label;
+          datalist.appendChild(option);
+        });
+
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Movie autocomplete error:", error);
+        }
+      }
+    }, 300);
+  }
+
+  $("movie-input").addEventListener(
+    "input",
+    updateMovieSuggestions
+  );
+
 
   // Format dates without timezone conversion
   function formatDate(dateString) {
