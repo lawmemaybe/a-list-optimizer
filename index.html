@@ -979,6 +979,11 @@ pre {
     <p id="import-status">
       Select a theater and date to begin.
     </p>
+
+    <button id="test-amc-access" class="secondary-button">
+  Test Automatic AMC Access
+</button>
+    
     <div id="import-results"></div>
   </div>
 
@@ -1931,6 +1936,54 @@ $("open-amc-showtimes").addEventListener("click", () => {
 });
 
 
+/* =========================================
+   AMC ACCESS TEST — CHUNK 4
+========================================= */
+
+$("test-amc-access").addEventListener("click", async () => {
+  const theater = $("import-theater").value;
+  const date = $("import-date").value;
+
+  if (!theater || !date) {
+    showMessage("Select a theater and date first.");
+    return;
+  }
+
+  const url = getAmcShowtimeUrl(theater, date);
+  const status = $("import-status");
+
+  status.textContent = "Testing access to AMC showtime information...";
+
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      mode: "cors"
+    });
+
+    if (!response.ok) {
+      throw new Error("AMC returned HTTP " + response.status);
+    }
+
+    const html = await response.text();
+
+    status.textContent =
+      "AMC page retrieved successfully. " +
+      "Page size: " + html.length.toLocaleString() +
+      " characters. Screening extraction still needs verification.";
+
+    console.log("AMC page HTML:", html);
+
+  } catch (error) {
+    status.textContent =
+      "Direct browser retrieval unsuccessful: " +
+      error.message +
+      ". AMC may require a permitted server-side retrieval method.";
+
+    console.warn("AMC retrieval test:", error);
+  }
+});
+
+  
   /* =========================================
      AUTOMATIC SAVING
   ========================================= */
