@@ -917,6 +917,11 @@ pre {
         </div>
       </div>
 
+<section class="panel">
+  <h3>Movies Being Researched</h3>
+  <div id="research-movie-list"></div>
+</section>
+      
       <section class="panel">
         <h3>Research Progress</h3>
 
@@ -1562,6 +1567,31 @@ function updateResearchSelectors() {
      TAB NAVIGATION
   ========================================= */
 
+function renderResearchMovies() {
+  const container = $("research-movie-list");
+
+  if (!container) return;
+
+  container.replaceChildren();
+
+  if (movies.length === 0) {
+    container.appendChild(
+      element("div", "empty-state", "No movies added yet.")
+    );
+    return;
+  }
+
+  movies.forEach((movie, index) => {
+    container.appendChild(
+      element(
+        "div",
+        "movie-item",
+        `${index + 1}. ${movie.title}`
+      )
+    );
+  });
+}
+  
   function switchTab(tabName) {
     document.querySelectorAll(".tab").forEach(tab => {
       tab.classList.toggle(
@@ -1579,6 +1609,7 @@ function updateResearchSelectors() {
 
     if (tabName === "research") {
       updateResearchSelectors();
+      renderResearchMovies();
       updateResearchProgress();
     }
   }
@@ -1736,7 +1767,7 @@ function updateResearchSelectors() {
     });
   }
 
-  const addScreeningButton = $("add-screening");
+ const addScreeningButton = $("add-screening");
 
 if (addScreeningButton) {
   addScreeningButton.addEventListener("click", addScreening);
