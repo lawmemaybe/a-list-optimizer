@@ -1544,16 +1544,18 @@ function updateResearchSelectors() {
     );
   }
 
-  if (importDate) {
+   if (importDate) {
     populateSelect(
       importDate,
       dates,
       date => formatDate(date.date),
       date => date.date
     );
-  }
-}
 
+    if (dates.length > 0 && !importDate.value) {
+      importDate.value = dates[0].date;
+    }
+  }
 
 
   /* =========================================
@@ -1734,7 +1736,11 @@ function updateResearchSelectors() {
     });
   }
 
-  $("add-screening").addEventListener("click", addScreening);
+  const addScreeningButton = $("add-screening");
+
+if (addScreeningButton) {
+  addScreeningButton.addEventListener("click", addScreening);
+}
 
 
   /* =========================================
