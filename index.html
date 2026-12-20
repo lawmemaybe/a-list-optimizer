@@ -946,88 +946,52 @@ pre {
         <div id="research-links"></div>
       </section>
 
-      <section class="panel">
-        <h3>Add a Screening</h3>
+   
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <h3>Automatic AMC Showtime Import</h3>
+      <p>Open AMC listings and retrieve available screening information.</p>
+    </div>
+    <span class="section-number">IMPORT</span>
+  </div>
 
-        <div class="form-grid">
-          <div class="form-group">
-            <label>Movie</label>
-            <select id="screening-movie"></select>
-          </div>
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="import-theater">AMC Theater</label>
+      <select id="import-theater"></select>
+    </div>
 
-          <div class="form-group">
-            <label>Theater</label>
-            <select id="screening-theater"></select>
-          </div>
+    <div class="form-group">
+      <label for="import-date">Showtime Date</label>
+      <select id="import-date"></select>
+    </div>
+  </div>
 
-          <div class="form-group">
-            <label>Date</label>
-            <select id="screening-date"></select>
-          </div>
+  <div class="action-row">
+    <button id="open-amc-showtimes" class="primary-button">
+      Open AMC Showtimes →
+    </button>
+  </div>
 
-          <div class="form-group">
-            <label>Published Showtime</label>
-            <input id="screening-time" type="time">
-          </div>
+  <div class="panel" style="background:#11111d; margin-bottom:0;">
+    <h3>Import Status</h3>
+    <p id="import-status">
+      Select a theater and date to begin.
+    </p>
+    <div id="import-results"></div>
+  </div>
 
-          <div class="form-group">
-            <label>Runtime (minutes)</label>
-            <input id="screening-runtime" type="number" min="1">
-          </div>
+  <div class="form-group" style="margin-top:18px;">
+    <label>Retrieval limitations</label>
+    <small>
+      Automatic retrieval depends on whether AMC makes its
+      showtime information publicly accessible to this application.
+      Unavailable information will be identified rather than guessed.
+    </small>
+  </div>
+</section>
 
-          <div class="form-group">
-            <label>Format</label>
-            <select id="screening-format">
-              <option value="Dolby Cinema">Dolby Cinema</option>
-              <option value="IMAX with Laser">IMAX with Laser</option>
-              <option value="IMAX">IMAX</option>
-              <option value="AMC PRIME">AMC PRIME</option>
-              <option value="3D">3D</option>
-              <option value="Standard Digital">Standard Digital</option>
-              <option value="4DX">4DX</option>
-              <option value="ScreenX">ScreenX</option>
-              <option value="D-BOX">D-BOX</option>
-              <option value="Other">Other</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label>Auditorium</label>
-            <input id="screening-auditorium" type="text">
-          </div>
-
-          <div class="form-group">
-            <label>Verification</label>
-            <select id="screening-verification">
-              <option value="Confirmed">Confirmed</option>
-              <option value="Corroborated">Corroborated</option>
-              <option value="Provisional">Provisional</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label>Source URL</label>
-          <input id="screening-source" type="url"
-            placeholder="https://...">
-        </div>
-
-        <div class="form-group">
-          <label>Seating chart / ticket link</label>
-          <input id="screening-seating-link" type="url"
-            placeholder="https://...">
-        </div>
-
-        <label class="checkbox-label">
-          <input id="screening-open-caption" type="checkbox">
-          Confirmed open caption
-        </label>
-
-        <button id="add-screening" class="primary-button">
-          + Save Screening
-        </button>
-
-      </section>
 
       <section class="panel">
         <h3>Discovered Screenings</h3>
