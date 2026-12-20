@@ -1113,7 +1113,569 @@ pre {
 
 </div>
 
-<script src="app.js"></script>
+
+<script>
+/* =========================================
+   A-LIST OPTIMIZER
+   CHUNK 3: PLANNER FUNCTIONALITY
+========================================= */
+
+(() => {
+  "use strict";
+
+  // Application data
+  let movies = [];
+  let dates = [];
+  let omissionCandidates = [];
+
+  const $ = id => document.getElementById(id);
+
+  // Safe element creation
+  function element(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  function showMessage(message) {
+    alert(message);
+  }
+
+  // Normalize movie titles for duplicate detection
+  function normalizeTitle(title) {
+    return title.trim().toLowerCase().replace(/\s+/g, " ");
+  }
+
+  // Format dates without timezone conversion
+  function formatDate(dateString) {
+    const [year, month, day] = dateString.split("-").map(Number);
+    const date = new Date(year, month - 1, day);
+
+    return date.toLocaleDateString("en-US", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric"
+    });
+  }
+
+
+  /* =========================================
+     MOVIE MANAGEMENT
+  ========================================= */
+
+  function addMovie() {
+    const input = $("movie-input");
+    const title = input.value.trim();
+
+    if (!title) {
+      showMessage("Please enter a movie title.");
+      return;
+    }
+
+    const duplicate = movies.some(
+      movie => normalizeTitle(movie.title) === normalizeTitle(title)
+    );
+
+    if (duplicate) {
+      showMessage("That movie has already been added.");
+      return;
+    }
+
+    movies.push({
+      id: crypto.randomUUID(),
+      title
+    });
+
+    input.value = "";
+    renderMovies();
+    updateResearchSelectors();
+    input.focus();
+  }
+
+  function removeMovie(id) {
+    movies = movies.filter(movie => movie.id !== id);
+
+    // Remove deleted movies from omission candidates
+    const remainingTitles = movies.map(movie => normalizeTitle(movie.title));
+
+    omissionCandidates = omissionCandidates.filter(title =>
+      remainingTitles.includes(normalizeTitle(title))
+    );
+
+    renderMovies();
+    updateResearchSelectors();
+  }
+
+  function renderMovies() {
+    const container = $("movie-list");
+    container.replaceChildren();
+
+    if (movies.length === 0) {
+      container.appendChild(
+        element("div", "empty-state", "No movies added yet.")
+      );
+      return;
+    }
+
+    movies.forEach((movie, index) => {
+      const card = element("div", "movie-item");
+
+      const details = element("div");
+      details.appendChild(
+        element("strong", "", `${index + 1}. ${movie.title}`)
+      );
+
+      const isCandidate = omissionCandidates.some(
+        title => normalizeTitle(title) === normalizeTitle(movie.title)
+      );
+
+      if (isCandidate) {
+        details.appendChild(
+          element("small", "", "Optional omission candidate")
+        );
+      }
+
+      const remove = element("button", "remove-button", "Remove");
+      remove.type = "button";
+      remove.addEventListener("click", () => removeMovie(movie.id));
+
+      card.append(details, remove);
+      container.appendChild(card);
+    });
+  }
+
+  $("add-movie").addEventListener("click", addMovie);
+
+  $("movie-input").addEventListener("keydown", event => {
+    if (event.key === "Enter") addMovie();
+  });
+
+
+  /* =========================================
+     OMISSION CANDIDATES
+  ========================================= */
+
+  function readOmissionCandidates() {
+    const raw = $("omit-input").value;
+
+    const requested = raw
+      .split(/[,;\n]+/)
+      .map(title => title.trim())
+      .filter(Boolean);
+
+    omissionCandidates = [];
+
+    requested.forEach(title => {
+      const matchingMovie = movies.find(
+        movie => normalizeTitle(movie.title) === normalizeTitle(title)
+      );
+
+      if (matchingMovie && !omissionCandidates.some(
+        existing => normalizeTitle(existing) === normalizeTitle(matchingMovie.title)
+      )) {
+        omissionCandidates.push(matchingMovie.title);
+      }
+    });
+
+    renderMovies();
+  }
+
+
+  /* =========================================
+     DATE MANAGEMENT
+  ========================================= */
+
+  function addDate() {
+    const input = $("date-input");
+    const dateValue = input.value;
+
+    if (!dateValue) {
+      showMessage("Please select a date first.");
+      return;
+    }
+
+    if (dates.some(date => date.date === dateValue)) {
+      showMessage("That date has already been added.");
+      return;
+    }
+
+    dates.push({
+      id: crypto.randomUUID(),
+      date: dateValue,
+      arrival: "11:30",
+      finish: "02:00"
+    });
+
+    dates.sort((a, b) => a.date.localeCompare(b.date));
+
+    renderDates();
+    updateResearchSelectors();
+    input.value = "";
+  }
+
+  function removeDate(id) {
+    dates = dates.filter(date => date.id !== id);
+
+    renderDates();
+    updateResearchSelectors();
+  }
+
+  function updateDate(id, field, value) {
+    const date = dates.find(item => item.id === id);
+
+    if (!date) return;
+
+    date[field] = value;
+    saveSilently();
+  }
+
+  function createTimeControl(date, field, labelText) {
+    const wrapper = element("div", "form-group");
+
+    const label = element("label", "", labelText);
+    const input = document.createElement("input");
+
+    input.type = "time";
+    input.value = date[field];
+
+    input.addEventListener("change", () => {
+      updateDate(date.id, field, input.value);
+    });
+
+    wrapper.append(label, input);
+    return wrapper;
+  }
+
+  function renderDates() {
+    const container = $("date-list");
+    container.replaceChildren();
+
+    if (dates.length === 0) {
+      container.appendChild(
+        element("div", "empty-state", "No dates selected yet.")
+      );
+      return;
+    }
+
+    dates.forEach(date => {
+      const card = element("div", "date-item");
+      card.style.display = "block";
+
+      const header = element("div");
+      header.style.display = "flex";
+      header.style.justifyContent = "space-between";
+      header.style.alignItems = "center";
+      header.style.gap = "10px";
+      header.style.marginBottom = "15px";
+
+      const dateDetails = element("div");
+      dateDetails.appendChild(
+        element("strong", "", formatDate(date.date))
+      );
+      dateDetails.appendChild(
+        element("small", "", "Independent availability window")
+      );
+
+      const remove = element("button", "remove-button", "Remove Date");
+      remove.type = "button";
+      remove.addEventListener("click", () => removeDate(date.id));
+
+      header.append(dateDetails, remove);
+
+      const controls = element("div", "form-grid");
+
+      controls.append(
+        createTimeControl(date, "arrival", "Earliest Theater Arrival"),
+        createTimeControl(date, "finish", "Latest Permitted Finish")
+      );
+
+      const note = element(
+        "small",
+        "",
+        "If the finish time is earlier than arrival, it is treated as the following calendar day."
+      );
+      note.style.color = "var(--muted)";
+
+      card.append(header, controls, note);
+      container.appendChild(card);
+    });
+  }
+
+  $("add-date").addEventListener("click", addDate);
+
+  $("date-input").addEventListener("keydown", event => {
+    if (event.key === "Enter") addDate();
+  });
+
+
+  /* =========================================
+     THEATER SELECTION
+  ========================================= */
+
+  function getSelectedTheaters() {
+    return Array.from(
+      document.querySelectorAll('#theater-list input[type="checkbox"]:checked')
+    ).map(input => input.value);
+  }
+
+
+  /* =========================================
+     RESEARCH SELECTORS
+  ========================================= */
+
+  function populateSelect(select, items, getLabel, getValue) {
+    select.replaceChildren();
+
+    items.forEach(item => {
+      const option = document.createElement("option");
+      option.value = getValue(item);
+      option.textContent = getLabel(item);
+      select.appendChild(option);
+    });
+  }
+
+  function updateResearchSelectors() {
+    const movieSelect = $("screening-movie");
+    const theaterSelect = $("screening-theater");
+    const dateSelect = $("screening-date");
+
+    populateSelect(
+      movieSelect,
+      movies,
+      movie => movie.title,
+      movie => movie.id
+    );
+
+    populateSelect(
+      theaterSelect,
+      getSelectedTheaters(),
+      theater => theater,
+      theater => theater
+    );
+
+    populateSelect(
+      dateSelect,
+      dates,
+      date => formatDate(date.date),
+      date => date.date
+    );
+  }
+
+
+  /* =========================================
+     TAB NAVIGATION
+  ========================================= */
+
+  function switchTab(tabName) {
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.classList.toggle(
+        "active",
+        tab.dataset.tab === tabName
+      );
+    });
+
+    document.querySelectorAll(".tab-panel").forEach(panel => {
+      panel.classList.toggle(
+        "active",
+        panel.id === tabName
+      );
+    });
+
+    if (tabName === "research") {
+      updateResearchSelectors();
+      updateResearchProgress();
+    }
+  }
+
+  document.querySelectorAll(".tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+      switchTab(tab.dataset.tab);
+    });
+  });
+
+
+  /* =========================================
+     CONTINUE TO RESEARCH
+  ========================================= */
+
+  $("generate-research").addEventListener("click", () => {
+    readOmissionCandidates();
+
+    if (movies.length === 0) {
+      showMessage("Please add at least one movie.");
+      return;
+    }
+
+    if (dates.length === 0) {
+      showMessage("Please add at least one available date.");
+      return;
+    }
+
+    if (getSelectedTheaters().length === 0) {
+      showMessage("Please select at least one AMC theater.");
+      return;
+    }
+
+    updateResearchSelectors();
+    updateResearchProgress();
+    switchTab("research");
+  });
+
+
+  /* =========================================
+     RESEARCH PROGRESS
+  ========================================= */
+
+  function updateResearchProgress() {
+    const required =
+      movies.length *
+      dates.length *
+      getSelectedTheaters().length;
+
+    $("required-count").textContent = required;
+
+    // These are updated as actual research records
+    // are added in the next development chunk.
+    if (!$("investigated-count").dataset.initialized) {
+      $("investigated-count").textContent = "0";
+      $("screening-count").textContent = "0";
+      $("unresolved-count").textContent = required;
+      $("investigated-count").dataset.initialized = "true";
+    }
+  }
+
+
+  /* =========================================
+     SAVE AND RESTORE
+  ========================================= */
+
+  const STORAGE_KEY = "alistOptimizerProject";
+
+  function getProjectData() {
+    return {
+      version: 1,
+      movies,
+      dates,
+      omissionCandidates,
+      theaters: getSelectedTheaters(),
+      trailerMinutes: $("trailer-minutes").value,
+      preferredBreak: $("preferred-break").value,
+      seatingPreferences: $("seating-preferences").value,
+      otherPreferences: $("other-preferences").value,
+      savedAt: new Date().toISOString()
+    };
+  }
+
+  function saveSilently() {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(getProjectData())
+      );
+    } catch (error) {
+      console.warn("Automatic save unavailable.", error);
+    }
+  }
+
+  function saveProject() {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(getProjectData())
+      );
+
+      showMessage("Your A-List Optimizer project has been saved in this browser.");
+    } catch (error) {
+      showMessage("Unable to save. Your browser storage may be unavailable.");
+    }
+  }
+
+  function restoreProject() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+
+      if (!saved) return;
+
+      const data = JSON.parse(saved);
+
+      if (data.version !== 1) return;
+
+      movies = Array.isArray(data.movies) ? data.movies : [];
+      dates = Array.isArray(data.dates) ? data.dates : [];
+      omissionCandidates = Array.isArray(data.omissionCandidates)
+        ? data.omissionCandidates
+        : [];
+
+      $("trailer-minutes").value = data.trailerMinutes ?? 25;
+      $("preferred-break").value = data.preferredBreak ?? 15;
+      $("seating-preferences").value = data.seatingPreferences ?? "";
+      $("other-preferences").value = data.otherPreferences ?? "";
+
+      if (Array.isArray(data.theaters)) {
+        document.querySelectorAll(
+          '#theater-list input[type="checkbox"]'
+        ).forEach(input => {
+          input.checked = data.theaters.includes(input.value);
+        });
+      }
+
+      // Restore omission candidates in the text field
+      $("omit-input").value = omissionCandidates.join(", ");
+
+      renderMovies();
+      renderDates();
+      updateResearchSelectors();
+
+    } catch (error) {
+      console.warn("Could not restore saved project.", error);
+    }
+  }
+
+  $("save-project").addEventListener("click", saveProject);
+
+
+  /* =========================================
+     AUTOMATIC SAVING
+  ========================================= */
+
+  document.querySelectorAll(
+    '#theater-list input, #trailer-minutes, #preferred-break, #seating-preferences, #other-preferences, #omit-input'
+  ).forEach(input => {
+    input.addEventListener("change", () => {
+      if (input.id === "omit-input") {
+        readOmissionCandidates();
+      }
+
+      saveSilently();
+      updateResearchSelectors();
+      updateResearchProgress();
+    });
+  });
+
+  $("settings-button").addEventListener("click", () => {
+    showMessage(
+      "Scheduling settings are available in the planner sidebar. More settings will be added in a later update."
+    );
+  });
+
+
+  /* =========================================
+     INITIALIZE APPLICATION
+  ========================================= */
+
+  restoreProject();
+  renderMovies();
+  renderDates();
+  updateResearchSelectors();
+  updateResearchProgress();
+
+  console.log("A-List Optimizer initialized.");
+
+})();
+</script>
+
 
 </body>
 </html>
