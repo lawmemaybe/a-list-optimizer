@@ -1877,6 +1877,59 @@ function updateResearchSelectors() {
 
   $("save-project").addEventListener("click", saveProject);
 
+  
+/* =========================================
+   AMC SHOWTIME IMPORT — CHUNK 3
+========================================= */
+
+function getAmcShowtimeUrl(theater, date) {
+  const theaterSlugs = {
+    "AMC Hoffman Center 22": "amc-hoffman-center-22",
+    "AMC Georgetown 14": "amc-georgetown-14",
+    "AMC Shirlington 7": "amc-shirlington-7",
+    "AMC Courthouse Plaza 8": "amc-courthouse-plaza-8",
+    "AMC Rivertowne 12": "amc-rivertowne-12",
+    "AMC Tysons Corner 16": "amc-tysons-corner-16"
+  };
+
+  const slug = theaterSlugs[theater];
+
+  if (!slug) {
+    throw new Error("Theater link not configured.");
+  }
+
+  const url = new URL(
+    "https://www.amctheatres.com/movie-theatres/washington-dc/" + slug + "/showtimes"
+  );
+
+  url.searchParams.set("date", date);
+
+  return url.toString();
+}
+
+$("open-amc-showtimes").addEventListener("click", () => {
+  const theater = $("import-theater").value;
+  const date = $("import-date").value;
+
+  if (!theater || !date) {
+    showMessage("Please select a theater and date.");
+    return;
+  }
+
+  try {
+    const url = getAmcShowtimeUrl(theater, date);
+
+    $("import-status").textContent =
+      "AMC showtimes opened for " + theater + " on " + formatDate(date) +
+      ". Automatic retrieval has not yet been verified.";
+
+    window.open(url, "_blank", "noopener,noreferrer");
+
+  } catch (error) {
+    $("import-status").textContent = error.message;
+  }
+});
+
 
   /* =========================================
      AUTOMATIC SAVING
