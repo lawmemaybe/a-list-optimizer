@@ -1588,6 +1588,155 @@ pre {
     });
   });
 
+  
+  /* =========================================
+     CHUNK 4: SHOWTIME RESEARCH
+  ========================================= */
+
+  let screenings = [];
+
+  function addScreening() {
+    const movieId = $("screening-movie").value;
+    const theater = $("screening-theater").value;
+    const date = $("screening-date").value;
+    const time = $("screening-time").value;
+    const runtime = Number($("screening-runtime").value);
+
+    if (!movieId || !theater || !date || !time || !runtime) {
+      showMessage("Please complete the movie, theater, date, showtime and runtime fields.");
+      return;
+    }
+
+    const movie = movies.find(item => item.id === movieId);
+
+    if (!movie) {
+      showMessage("Please select a valid movie.");
+      return;
+    }
+
+    const screening = {
+      id: crypto.randomUUID(),
+      movieId,
+      movieTitle: movie.title,
+      theater,
+      date,
+      time,
+      runtime,
+      format: $("screening-format").value,
+      auditorium: $("screening-auditorium").value.trim(),
+      verification: $("screening-verification").value,
+      source: $("screening-source").value.trim(),
+      seatingLink: $("screening-seating-link").value.trim(),
+      openCaption: $("screening-open-caption").checked,
+      addedAt: new Date().toISOString()
+    };
+
+    screenings.push(screening);
+
+    saveSilently();
+    renderScreenings();
+    updateResearchProgress();
+
+    $("screening-time").value = "";
+    $("screening-runtime").value = "";
+    $("screening-auditorium").value = "";
+    $("screening-source").value = "";
+    $("screening-seating-link").value = "";
+    $("screening-open-caption").checked = false;
+
+    showMessage("Screening saved successfully.");
+  }
+
+  function removeScreening(id) {
+    screenings = screenings.filter(item => item.id !== id);
+
+    saveSilently();
+    renderScreenings();
+    updateResearchProgress();
+  }
+
+  function renderScreenings() {
+    const container = $("screening-inventory");
+    container.replaceChildren();
+
+    if (screenings.length === 0) {
+      container.appendChild(
+        element("div", "empty-state", "No screenings recorded yet.")
+      );
+      return;
+    }
+
+    const sorted = [...screenings].sort((a, b) => {
+      return (
+        a.date.localeCompare(b.date) ||
+        a.time.localeCompare(b.time)
+      );
+    });
+
+    sorted.forEach(screening => {
+      const card = element("div", "screening-card");
+
+      card.appendChild(
+        element("h4", "", screening.movieTitle)
+      );
+
+      const details = [
+        `Date: ${formatDate(screening.date)}`,
+        `Theater: ${screening.theater}`,
+        `Showtime: ${screening.time}`,
+        `Runtime: ${screening.runtime} minutes`,
+        `Format: ${screening.format}`,
+        `Auditorium: ${screening.auditorium || "Unverified"}`,
+        `Verification: ${screening.verification}`,
+        `Open Caption: ${screening.openCaption ? "Yes" : "Not confirmed"}`
+      ];
+
+      details.forEach(detail => {
+        card.appendChild(
+          element("p", "", detail)
+        );
+      });
+
+      if (screening.source) {
+        const link = document.createElement("a");
+        link.href = screening.source;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "AMC / Showtime Source";
+        card.appendChild(link);
+      }
+
+      if (screening.seatingLink) {
+        const link = document.createElement("a");
+        link.href = screening.seatingLink;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Open Seating Chart / Tickets";
+        link.style.marginLeft = "15px";
+        card.appendChild(link);
+      }
+
+      const remove = element(
+        "button",
+        "remove-button",
+        "Remove Screening"
+      );
+
+      remove.type = "button";
+      remove.style.display = "block";
+      remove.style.marginTop = "12px";
+
+      remove.addEventListener("click", () => {
+        removeScreening(screening.id);
+      });
+
+      card.appendChild(remove);
+      container.appendChild(card);
+    });
+  }
+
+  $("add-screening").addEventListener("click", addScreening);
+
 
   /* =========================================
      CONTINUE TO RESEARCH
@@ -1652,6 +1801,7 @@ pre {
       movies,
       dates,
       omissionCandidates,
+      screenings,
       theaters: getSelectedTheaters(),
       trailerMinutes: $("trailer-minutes").value,
       preferredBreak: $("preferred-break").value,
@@ -1701,6 +1851,10 @@ pre {
         ? data.omissionCandidates
         : [];
 
+      screenings = Array.isArray(data.screenings)
+        ? data.screenings
+        : [];
+
       $("trailer-minutes").value = data.trailerMinutes ?? 25;
       $("preferred-break").value = data.preferredBreak ?? 15;
       $("seating-preferences").value = data.seatingPreferences ?? "";
@@ -1720,7 +1874,8 @@ pre {
       renderMovies();
       renderDates();
       updateResearchSelectors();
-
+      renderScreenings();
+      
     } catch (error) {
       console.warn("Could not restore saved project.", error);
     }
@@ -1763,6 +1918,7 @@ pre {
   renderDates();
   updateResearchSelectors();
   updateResearchProgress();
+  renderScreenings();
 
   console.log("A-List Optimizer initialized.");
 
